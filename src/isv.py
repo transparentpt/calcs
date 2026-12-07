@@ -58,6 +58,7 @@ def nedc_for_year(year, month=None, standard=None) -> bool:
     """NEDC table? An explicit standard from the COC ("nedc"|"wltp") wins; otherwise by first
     registration: before 09/2018 NEDC, from 09/2018 WLTP. Unknown month → mid-year (June), the
     same default the age uses — so a bare "2018" is NEDC, a bare "2019" WLTP."""
+    standard = str(standard or "").strip().lower()   # COCs write "NEDC" / "WLTP"
     if standard in ("nedc", "wltp"):
         return standard == "nedc"
     if not year:
@@ -175,7 +176,7 @@ def compute(cc: int, co2: int, fuel: str, age_years: float, from_eu: bool = True
     age_years from first registration; non-EU imports get no age reduction. used=False (novo)
     → no reduction. PHEV gets the 25% rate with range ≥ 50 km AND CO2 ≤ cap (cap = 80 g/km for
     Euro 6e-bis ≈ year ≥ 2026, else 50 g/km); non-plug-in hybrids get NO reduction (since 2021).
-    nedc=True → NEDC tables (pre-2020)."""
+    nedc=True → NEDC tables (homologated NEDC: registered before 09/2018, see nedc_for_year)."""
     fuel = (fuel or "petrol").lower()
     cc = max(int(cc or 0), 0)
     co2 = max(int(co2 or 0), 0)

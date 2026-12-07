@@ -20,7 +20,7 @@ def _r2(x: float) -> float:
 CILINDRADA = [(1250, 31.77), (1750, 63.74), (2500, 127.35), (INF, 435.84)]
 CO2 = [(140, 65.15), (205, 97.63), (260, 212.04), (INF, 363.25)]          # WLTP
 CO2_ADIC = [(140, 0.0), (205, 0.0), (260, 31.77), (INF, 63.74)]          # WLTP, matrícula ≥ 2017
-CO2_NEDC = [(120, 65.15), (180, 97.63), (250, 212.04), (INF, 363.25)]     # pre-2020 cars
+CO2_NEDC = [(120, 65.15), (180, 97.63), (250, 212.04), (INF, 363.25)]     # NEDC-homologated (registered before 09/2018)
 CO2_ADIC_NEDC = [(120, 0.0), (180, 0.0), (250, 31.77), (INF, 63.74)]      # NEDC, matrícula ≥ 2017
 DIESEL_ADIC = [(1250, 5.02), (1750, 10.07), (2500, 20.12), (INF, 68.85)]
 
@@ -167,12 +167,12 @@ def compute(cc: int, co2: int, fuel: str, year: int | None,
     co2 = max(int(co2 or 0), 0)
     # CIUC art. 7.º: the CO2 brackets follow the homologation test, like the ISV (same rule,
     # pubisv.nedc_for_year: NEDC before 09/2018 registrations, WLTP after; the COC wins).
-    try:  # packaged: portugal_vehicle_tax.isv / src.isv
+    try:                       # canonical app/ (top-level modules) and the packaged copies
         from .isv import nedc_for_year
     except ImportError:
-        try:  # deal-engine: top-level pubisv
+        try:
             from pubisv import nedc_for_year
-        except ImportError:  # isv.py and iuc.py copied side by side
+        except ImportError:
             from isv import nedc_for_year
     nedc = nedc_for_year(year, month, co2_standard)
     cil = _amt(CILINDRADA, cc)
