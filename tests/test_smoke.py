@@ -76,3 +76,14 @@ def test_isv_endpoint_caches(client):
 def test_iuc_endpoint(client):
     r = client.get("/iuc", params=dict(cc=1950, co2=130, fuel="diesel", year=2016))
     assert r.status_code == 200 and r.json()["iuc"]["iuc"] > 0
+
+
+def test_endpoints_pick_the_co2_table_by_month_and_coc_standard(client):
+    car = dict(cc=1995, co2=161, fuel="diesel", year=2018)
+    amb = lambda **q: client.get("/isv", params={**car, **q}).json()["isv"]["comp_ambiental"]
+    assert amb(month=8) == 9767.72                          # NEDC before 09/2018
+    assert amb(month=9) == 6464.71                          # WLTP from 09/2018
+    assert amb(month=9, co2_standard="nedc") == 9767.72     # the COC wins
+    assert amb(month=9, co2_standard="bogus") == 6464.71    # unknown → by date
+    iuc = lambda **q: client.get("/iuc", params={**car, "co2": 130, **q}).json()["iuc"]["iuc"]
+    assert iuc(month=9) == iuc(month=8, co2_standard="wltp") != iuc(month=8)

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Portugal car-tax API (ISV & IUC)
-  version: "1.0.0"
+  version: "1.0.2"
   summary: Key-free ISV (import tax) & IUC (annual road tax) estimates for Portugal.
   description: |
     Open-source calculators for the two Portuguese vehicle taxes, served as a key-free JSON API.
@@ -41,10 +41,11 @@ paths:
       description: Returns both taxes in one call from engine cc + CO₂ + fuel + first-registration year.
       parameters:
         - { name: cc, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }, description: Engine displacement (cm³) }
-        - { name: co2, in: query, schema: { type: integer, minimum: 0, maximum: 1000, default: 0 }, description: CO₂ g/km }
+        - { name: co2, in: query, schema: { type: integer, minimum: 0, maximum: 1000, default: 0 }, description: "CO₂ g/km for the test cycle the car was homologated under (COC)" }
         - { name: fuel, in: query, schema: { type: string, default: petrol, enum: [petrol, diesel, electric, phev, hybrid] } }
         - { name: year, in: query, schema: { type: integer, minimum: 1950 }, description: First-registration year }
-        - { name: month, in: query, schema: { type: integer, minimum: 1, maximum: 12, default: 6 } }
+        - { name: month, in: query, schema: { type: integer, minimum: 1, maximum: 12, default: 6 }, description: "First-registration month; picks the CO₂ table with the year" }
+        - { name: co2_standard, in: query, schema: { type: string, enum: [nedc, wltp] }, description: "Test cycle from the COC; wins over the date. Omitted: NEDC before 09/2018 registrations, WLTP from 09/2018" }
         - { name: from_eu, in: query, schema: { type: boolean, default: true } }
         - { name: range_km, in: query, schema: { type: integer, minimum: 0, maximum: 2000, default: 0 }, description: Electric range (PHEV ≥50 km for the 75% reduction) }
         - { name: used, in: query, schema: { type: boolean, default: true }, description: false=novo → no age reduction }
@@ -84,6 +85,8 @@ paths:
         - { name: co2, in: query, schema: { type: integer, minimum: 0, maximum: 1000, default: 0 } }
         - { name: fuel, in: query, schema: { type: string, default: petrol, enum: [petrol, diesel, electric, phev, hybrid] } }
         - { name: year, in: query, schema: { type: integer, minimum: 1950 } }
+        - { name: month, in: query, schema: { type: integer, minimum: 1, maximum: 12 }, description: "First-registration month; picks the CO₂ table with the year" }
+        - { name: co2_standard, in: query, schema: { type: string, enum: [nedc, wltp] }, description: "Test cycle from the COC; wins over the date. Omitted: NEDC before 09/2018 registrations, WLTP from 09/2018" }
         - { name: vehicle_type, in: query, schema: { type: string, default: passenger, enum: [passenger, motorcycle] } }
       responses:
         "200":

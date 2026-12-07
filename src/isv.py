@@ -31,7 +31,8 @@ CO2_DIESEL = [   # gasóleo
     (150, 127.40, 16080.57), (160, 160.81, 21176.06), (170, 221.69, 29227.38),
     (190, 274.08, 36987.98), (INF, 282.35, 38271.32),
 ]
-# NEDC environmental tables (cars first-registered before WLTP, ~pre-2020). Much steeper —
+# NEDC environmental tables (cars homologated before WLTP: first-registered before 09/2018,
+# see nedc_for_year). Much steeper —
 # a 120 g/km NEDC petrol = €2207 vs €17 WLTP. Using the wrong standard is the #1 ISV error.
 CO2_PETROL_NEDC = [
     (99, 4.62, 427.00), (115, 8.09, 750.99), (145, 52.56, 5903.94),
@@ -46,9 +47,22 @@ MIN_ISV = 100.0   # Art. 7.º n.º 4: "o total do imposto a pagar não pode ser 
 #                   (applies to Tabela A and Tabela B / autocaravanas; NOT motociclos — art. 10)
 
 
-def nedc_for_year(year) -> bool:
-    """Heuristic: cars first-registered before 2020 are homologated NEDC; 2020+ are WLTP."""
-    return bool(year and int(year) < 2020)
+# WLTP is mandatory for every new registration in the EU from 1 Sep 2018 (Reg. (UE) 2017/1151;
+# new types from 09/2017). CISV art. 6.º n.º 1 a): the table follows the test the car was
+# homologated under (AT Ofício Circulado 35098/2018 §1). Until 2026-12-06 this switched at 2020 and priced 09/2018–12/2019 WLTP
+# figures on the NEDC table (BMW 320d 09/2018, 161 g/km: +€990).
+WLTP_FROM = (2018, 9)
+
+
+def nedc_for_year(year, month=None, standard=None) -> bool:
+    """NEDC table? An explicit standard from the COC ("nedc"|"wltp") wins; otherwise by first
+    registration: before 09/2018 NEDC, from 09/2018 WLTP. Unknown month → mid-year (June), the
+    same default the age uses — so a bare "2018" is NEDC, a bare "2019" WLTP."""
+    if standard in ("nedc", "wltp"):
+        return standard == "nedc"
+    if not year:
+        return False
+    return (int(year), int(month or 6)) < WLTP_FROM
 
 # Tabela D — redução por anos de uso (used EU imports), applied to the whole ISV (Art. 11º).
 # Bracket lookup uses `years < hi` (strict upper). VERIFIED 2026-06 against the live AT
@@ -354,13 +368,14 @@ PESADOS = {"pesados_mercadorias", "pesados_passageiros", "autocarro"}
 
 
 def compute_isv(category, cc=0, co2=0, fuel="petrol", age_years=0.0, year=None,
-                from_eu=True, phev_range_km=0, used=True, particulas=True):
+                from_eu=True, phev_range_km=0, used=True, particulas=True, month=None,
+                co2_standard=None):
     """Unified entry. category:
     passenger | autocaravana | motorcycle | commercial_100 | van_10 | commercial_15 |
     commercial_50 | pesados_mercadorias | pesados_passageiros
     """
     cat = (category or "passenger").lower()
-    nedc = nedc_for_year(year)
+    nedc = nedc_for_year(year, month, co2_standard)
     pre1970 = bool(year and year < 1970)
     if cat in PESADOS:
         # Não sujeição (Art. 2º) — heavy vehicles never enter Tabela A/B/C.

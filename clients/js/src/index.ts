@@ -25,13 +25,15 @@ export type VehicleType =
 export interface TaxQuery {
   /** Engine displacement, cm³ */
   cc?: number;
-  /** CO₂ g/km (WLTP/NEDC auto-selected by year) */
+  /** CO₂ g/km for the test cycle the car was homologated under (COC) */
   co2?: number;
   fuel?: Fuel;
   /** First-registration year */
   year?: number;
-  /** First-registration month (1–12), default 6 */
+  /** First-registration month (1–12), default 6. NEDC table before 09/2018, WLTP from 09/2018 */
   month?: number;
+  /** Test cycle from the COC; wins over the registration date */
+  co2_standard?: "nedc" | "wltp";
   /** EU import (affects age-reduction eligibility), default true */
   from_eu?: boolean;
   /** Electric range in km — a PHEV needs ≥50 km (+ low CO₂) for the 75% reduction */

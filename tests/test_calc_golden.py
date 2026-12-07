@@ -70,3 +70,19 @@ if __name__ == "__main__":
     test_iuc_cat_cd_pesados()
     test_min_isv_floor()
     print(f"OK — {len(ISV_CASES)} ISV + {len(IUC_CASES)} IUC golden cases + Cat C/D + min-ISV passed")
+
+
+def test_co2_table_follows_homologation_not_the_year():
+    """CISV art. 6.º n.º 1 a) / AT Ofício Circulado 35098/2018: the CO2 table is the test the
+    car was homologated under. WLTP for every EU registration from 09/2018 (Reg. (UE)
+    2017/1151); an explicit co2_standard from the COC wins. BMW 320d, 161 g/km WLTP."""
+    kw = dict(category="passenger", cc=1995, co2=161, fuel="diesel", age_years=8.2, year=2018)
+    assert isv.compute_isv(month=8, **kw)["comp_ambiental"] == 9767.72   # NEDC
+    wltp = isv.compute_isv(month=9, **kw)
+    assert wltp["comp_ambiental"] == 6464.71                             # WLTP
+    assert abs(wltp["isv"] - 3588.53) < 0.01
+    assert isv.compute_isv(month=9, co2_standard="nedc", **kw)["comp_ambiental"] == 9767.72
+    assert isv.nedc_for_year(2019, 12) is False and isv.nedc_for_year(2018) is True
+    # IUC (CIUC art. 7.º): same rule; 130 g/km is 65.15 € WLTP vs 97.63 € NEDC bracket
+    assert iuc.compute(1995, 130, "diesel", 2018, month=9)["iuc"] < iuc.compute(
+        1995, 130, "diesel", 2018, month=8)["iuc"]

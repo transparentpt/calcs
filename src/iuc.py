@@ -132,7 +132,8 @@ def compute_moto_e(cc: int, fuel: str, year: int | None) -> dict:
 
 
 def compute(cc: int, co2: int, fuel: str, year: int | None,
-            vehicle_type: str = "passenger", month: int | None = None) -> dict:
+            vehicle_type: str = "passenger", month: int | None = None,
+            co2_standard: str | None = None) -> dict:
     """Annual IUC (€). vehicle_type=motorcycle → Categoria E; else Categoria A (first registered
     1981-01-01 … 2007-06-30) / Categoria B (from 2007-07-01, Lei 22-A/2007 art. 14.º n.º 2;
     CIUC art. 2.º n.º 1 a/b) — 2007 needs the month; unknown month → B. Before 1981 → outside
@@ -164,7 +165,13 @@ def compute(cc: int, co2: int, fuel: str, year: int | None,
                 "diesel_adic": dadd, "co2_adic": 0.0}
     cc = max(int(cc or 0), 0)
     co2 = max(int(co2 or 0), 0)
-    nedc = bool(year and year < 2020)   # pre-2020 cars use the NEDC CO2 brackets
+    # CIUC art. 7.º: the CO2 brackets follow the homologation test, like the ISV (same rule,
+    # pubisv.nedc_for_year: NEDC before 09/2018 registrations, WLTP after; the COC wins).
+    try:  # packaged as isv/iuc; deal-engine runs them as top-level pubisv/pubiuc
+        from .isv import nedc_for_year
+    except ImportError:
+        from pubisv import nedc_for_year
+    nedc = nedc_for_year(year, month, co2_standard)
     cil = _amt(CILINDRADA, cc)
     c2 = _amt(CO2_NEDC if nedc else CO2, co2)
     k = coef(year)
@@ -311,7 +318,7 @@ NAO_SUJEITO_IUC = {"pesados_passageiros", "autocarro"}   # buses have no IUC cat
 
 def compute_iuc(vehicle_type, cc, co2, fuel, year, *, peso_bruto=0, utilizacao="particular",
                 axles=2, suspension="pneumatica", config="rigido", tractor_axles=2,
-                trailer_axles=1, regiao_autonoma=False, month=None):
+                trailer_axles=1, regiao_autonoma=False, month=None, co2_standard=None):
     """Dispatch to the correct IUC category by vehicle_type. Goods vehicles → Cat C/D (weight);
     buses → não sujeito; passenger → Cat A/B (cc+CO2); moto → Cat E."""
     vt = (vehicle_type or "passenger").lower()
@@ -333,7 +340,8 @@ def compute_iuc(vehicle_type, cc, co2, fuel, year, *, peso_bruto=0, utilizacao="
         # has no autocaravana entry, and Cat B references CISV 2.1 a)/d) (not e), so this is
         # practitioner treatment, not a clean statutory fit. Pesada (>3500 kg) hits the same gap
         # as buses (no mercadorias category either) → flag for AT confirmation rather than guess.
-        r = compute(cc, co2, fuel, year, vehicle_type="passenger", month=month)
+        r = compute(cc, co2, fuel, year, vehicle_type="passenger", month=month,
+                    co2_standard=co2_standard)
         if int(peso_bruto or 0) > 3500:
             r = dict(r, verify_at=True,
                      note="Autocaravana pesada (>3500 kg) — sem categoria de IUC estatutária "
@@ -341,4 +349,4 @@ def compute_iuc(vehicle_type, cc, co2, fuel, year, *, peso_bruto=0, utilizacao="
         return r
     # passenger / misto≤2500 / motorcycle → existing A/B/E core (misto>2500 is out of the
     # offered types; if ever added it must route to compute_cd by peso bruto — art 2º c)/d).
-    return compute(cc, co2, fuel, year, vehicle_type=vt, month=month)
+    return compute(cc, co2, fuel, year, vehicle_type=vt, month=month, co2_standard=co2_standard)

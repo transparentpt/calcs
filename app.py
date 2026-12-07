@@ -135,12 +135,19 @@ def _ok(result: dict, cache_state: str) -> JSONResponse:
                                          "X-Cache": cache_state})
 
 
+def _co2_standard(v) -> str | None:
+    """COC test cycle, "nedc" | "wltp"; anything else → None (the registration date decides)."""
+    v = (v or "").strip().lower()
+    return v if v in ("nedc", "wltp") else None
+
+
 # ── Endpoints ────────────────────────────────────────────────────────────────────────────────────
 @app.get("/isv")
 async def get_isv(request: Request, cc: int = 0, co2: int = 0, fuel: str = "petrol",
                   year: int | None = None, month: int = 6, from_eu: bool = True,
                   range_km: int = 0, used: bool = True,
-                  vehicle_type: str = "passenger", particulas: bool = True):
+                  vehicle_type: str = "passenger", particulas: bool = True,
+                  co2_standard: str | None = None):
     """Estimate ISV (one-off import tax) AND IUC (annual road tax) in one call.
 
     Mirrors the hosted transparent.pt/api/public/isv contract → the published OpenAPI spec
@@ -155,7 +162,7 @@ async def get_isv(request: Request, cc: int = 0, co2: int = 0, fuel: str = "petr
               "month": min(max(month, 1), 12), "from_eu": bool(from_eu),
               "range_km": max(min(range_km, 2000), 0), "used": bool(used),
               "vehicle_type": (vehicle_type or "passenger")[:20], "particulas": bool(particulas),
-              "_ep": "isv"}
+              "co2_standard": _co2_standard(co2_standard), "_ep": "isv"}
     key = _cache_key(params)
     cached = _cache_get(key)
     if cached is not None:
@@ -163,8 +170,10 @@ async def get_isv(request: Request, cc: int = 0, co2: int = 0, fuel: str = "petr
     age = _age_years(yr, month)
     isv_val = isv_mod.compute_isv(vehicle_type, cc, co2, fuel, age, yr,
                                   from_eu=params["from_eu"], phev_range_km=params["range_km"],
-                                  used=params["used"], particulas=params["particulas"])
-    iuc_val = iuc_mod.compute(cc, co2, fuel, yr, vehicle_type=vehicle_type)
+                                  used=params["used"], particulas=params["particulas"],
+                                  month=params["month"], co2_standard=params["co2_standard"])
+    iuc_val = iuc_mod.compute(cc, co2, fuel, yr, vehicle_type=vehicle_type,
+                              month=params["month"], co2_standard=params["co2_standard"])
     result = {"isv": isv_val, "iuc": iuc_val}
     _cache_put(key, result)
     return _ok(result, "MISS")
@@ -172,7 +181,8 @@ async def get_isv(request: Request, cc: int = 0, co2: int = 0, fuel: str = "petr
 
 @app.get("/iuc")
 async def get_iuc(request: Request, cc: int = 0, co2: int = 0, fuel: str = "petrol",
-                  year: int | None = None, vehicle_type: str = "passenger"):
+                  year: int | None = None, vehicle_type: str = "passenger",
+                  month: int | None = None, co2_standard: str | None = None):
     """Estimate IUC (annual road tax) only — clean single-purpose endpoint."""
     if not _rate_ok(_client_ip(request)):
         return _rate_limited()
@@ -180,12 +190,16 @@ async def get_iuc(request: Request, cc: int = 0, co2: int = 0, fuel: str = "petr
     co2 = max(min(co2, 1000), 0)
     yr = year if (year and 1950 <= year <= _now().year) else None
     params = {"cc": cc, "co2": co2, "fuel": (fuel or "petrol")[:20], "year": yr,
-              "vehicle_type": (vehicle_type or "passenger")[:20], "_ep": "iuc"}
+              "vehicle_type": (vehicle_type or "passenger")[:20],
+              "month": min(max(month, 1), 12) if month else None,
+              "co2_standard": _co2_standard(co2_standard), "_ep": "iuc"}
     key = _cache_key(params)
     cached = _cache_get(key)
     if cached is not None:
         return _ok(cached, "HIT")
-    result = {"iuc": iuc_mod.compute(cc, co2, fuel, yr, vehicle_type=vehicle_type)}
+    result = {"iuc": iuc_mod.compute(cc, co2, fuel, yr, vehicle_type=vehicle_type,
+                                     month=params["month"],
+                                     co2_standard=params["co2_standard"])}
     _cache_put(key, result)
     return _ok(result, "MISS")
 

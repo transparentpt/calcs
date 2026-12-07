@@ -83,10 +83,11 @@ Full request/response schema: [`openapi.yaml`](./openapi.yaml). Interactive docs
 | Param | Type | Default | Notes |
 |---|---|---|---|
 | `cc` | int | 0 | Engine displacement (cm³) |
-| `co2` | int | 0 | CO₂ g/km (WLTP/NEDC handled by registration year) |
+| `co2` | int | 0 | CO₂ g/km for the test cycle the car was homologated under (COC) |
 | `fuel` | string | `petrol` | `petrol` \| `diesel` \| `electric` \| `phev` \| `hybrid` \| `lpg` |
 | `year` | int | — | First-registration year (drives age reduction + NEDC/WLTP + IUC categoria) |
-| `month` | int | 6 | First-registration month |
+| `month` | int | 6 | First-registration month — NEDC table before 09/2018, WLTP from 09/2018 |
+| `co2_standard` | string | — | `nedc` \| `wltp` from the COC; wins over the date |
 | `from_eu` | bool | true | EU import (affects age-reduction eligibility) |
 | `range_km` | int | 0 | Electric range — a PHEV needs ≥50 km (+ low CO₂) for the 75% reduction |
 | `used` | bool | true | `false` (novo) → no age reduction |

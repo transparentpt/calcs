@@ -53,7 +53,13 @@ if (process.env.SKIP_LIVE === "1") {
   const tiny = await api.getIsv({ cc: 900, co2: 95, fuel: "petrol", year: 2005 });
   assert.ok(tiny.isv >= 100, "min-ISV floor of €100 respected");
 
-  console.log("B live API: OK (diesel>0, EV exempt, min-€100)");
+  // CO2 table by homologation: WLTP from 09/2018 registrations; the COC standard wins
+  const bmw = { cc: 1995, co2: 161, fuel: "diesel", year: 2018 };
+  const wltp = await api.getIsv({ ...bmw, month: 9 });
+  const nedc = await api.getIsv({ ...bmw, month: 9, co2_standard: "nedc" });
+  assert.ok(wltp.isv < nedc.isv, "09/2018 priced on WLTP; co2_standard=nedc forces NEDC");
+
+  console.log("B live API: OK (diesel>0, EV exempt, min-€100, WLTP from 09/2018)");
 }
 
 console.log("smoke: PASS");
