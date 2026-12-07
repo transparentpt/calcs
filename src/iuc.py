@@ -167,10 +167,13 @@ def compute(cc: int, co2: int, fuel: str, year: int | None,
     co2 = max(int(co2 or 0), 0)
     # CIUC art. 7.º: the CO2 brackets follow the homologation test, like the ISV (same rule,
     # pubisv.nedc_for_year: NEDC before 09/2018 registrations, WLTP after; the COC wins).
-    try:  # packaged as isv/iuc; deal-engine runs them as top-level pubisv/pubiuc
+    try:  # packaged: portugal_vehicle_tax.isv / src.isv
         from .isv import nedc_for_year
     except ImportError:
-        from pubisv import nedc_for_year
+        try:  # deal-engine: top-level pubisv
+            from pubisv import nedc_for_year
+        except ImportError:  # isv.py and iuc.py copied side by side
+            from isv import nedc_for_year
     nedc = nedc_for_year(year, month, co2_standard)
     cil = _amt(CILINDRADA, cc)
     c2 = _amt(CO2_NEDC if nedc else CO2, co2)

@@ -45,7 +45,7 @@ CALC_CACHE_MAX = int(os.environ.get("CALC_CACHE_MAX", "5000"))   # entries
 
 app = FastAPI(
     title="TransparentCars — Portugal car-tax API",
-    version="1.0.0",
+    version="1.0.3",
     description="Key-free ISV (import tax) + IUC (road tax) estimates for Portugal. "
                 "Maintained estimate, not the official AT figure.",
     docs_url="/docs", redoc_url="/redoc",
